@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wordle · 英语猜词挑战</title>
+<style>
+  :root {
+    --bg:#0f1222; --panel:#1a1f36; --line:#2c3357; --text:#e8ecff; --dim:#8b93b8;
+    --ok:#16a34a; --mid:#ca8a04; --bad:#3a4066;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#1c2244,var(--bg));
+    color:var(--text); font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:20px 12px 40px; }
+  h1 { font-size:22px; letter-spacing:4px; margin:6px 0 2px; }
+  .sub { color:var(--dim); font-size:13px; margin-bottom:14px; text-align:center; }
+  .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; justify-content:center; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px; font-size:13px; }
+  .stat b { font-size:16px; margin-left:4px; }
+  button.act { background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:0;
+    padding:8px 16px; border-radius:10px; cursor:pointer; font-size:14px; }
+  button.act:hover { filter:brightness(1.1); }
+  #board { display:grid; grid-template-rows:repeat(6,1fr); gap:6px; }
+  .row { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .tile { width:58px; height:58px; display:grid; place-items:center; border:2px solid var(--line);
+    border-radius:10px; background:var(--panel); font-size:26px; font-weight:700; text-transform:uppercase; }
+  .tile.fill { border-color:#4a5386; animation:pop .1s; }
+  .tile.ok { background:var(--ok); border-color:var(--ok); }
+  .tile.mid { background:var(--mid); border-color:var(--mid); }
+  .tile.bad { background:var(--bad); border-color:var(--bad); color:#aab; }
+  @keyframes pop { 50% { transform:scale(1.12); } }
+  @keyframes flip { 0%{transform:rotateX(0)} 50%{transform:rotateX(90deg)} 100%{transform:rotateX(0)} }
+  .tile.reveal { animation:flip .5s ease forwards; }
+  #msg { height:26px; margin-top:12px; font-size:15px; font-weight:600; }
+  #msg.win{color:#4ade80} #msg.lose{color:#f87171} #msg.warn{color:#fbbf24}
+  #keyboard { margin-top:10px; display:flex; flex-direction:column; gap:6px; align-items:center; }
+  .kb-row { display:flex; gap:5px; }
+  .key { min-width:34px; height:46px; padding:0 8px; border-radius:8px; border:0; cursor:pointer;
+    background:#39406b; color:var(--text); font-size:15px; font-weight:700; text-transform:uppercase; }
+  .key:hover { background:#4a5386; }
+  .key.wide { min-width:62px; font-size:12px; }
+  .key.ok{background:var(--ok)} .key.mid{background:var(--mid)} .key.bad{background:#262b47;color:#6b7398}
+  .tip { color:var(--dim); font-size:12px; margin-top:14px; text-align:center; line-height:1.7; }
+</style>
+</head>
+<body>
+  <h1>WORDLE</h1>
+  <div class="sub">6 次机会猜出 5 个字母的英语单词<br>绿=字母与位置都对 · 黄=字母对有但位置错 · 灰=不在答案里</div>
+  <div class="toolbar">
+    <span class="stat">胜率<b id="sWin">-</b></span>
+    <span class="stat">连胜<b id="sStreak">0</b></span>
+    <span class="stat">最高连胜<b id="sBest">0</b></span>
+    <button class="act" id="btnNew">新游戏</button>
+  </div>
+  <div id="board"></div>
+  <div id="msg"></div>
+  <div id="keyboard"></div>
+  <div class="tip">物理键盘直接打字 · Enter 提交 · Backspace 删除<br>内置词库 <span id="poolSize"></span> 个五字母常用词</div>
+
+<script>
+const ANSWERS = ["APPLE","BRAVE","CHESS","DREAM","EAGER","FLAME","GRAPE","HOUSE","IVORY","JUICE",
+"KNIFE","LEMON","MAGIC","NIGHT","OCEAN","PIANO","QUEEN","RIVER","STONE","TIGER","UNCLE","VIDEO",
+"WATER","YOUTH","ZEBRA","BEACH","CLOUD","DANCE","EARTH","FIELD","GLASS","HAPPY","IMAGE","JELLY",
+"kite".toUpperCase(),"LUCKY","MAPLE","NOBLE","ORANGE","PATCH","QUIET","ROBIN","SMILE","TRAIN","UNIT","VOICE","WAGON","YIELD","ANGLE","BREAD"];
+const ALLOWED = new Set([...ANSWERS, "ABOUT","ABOVE","ACTOR","ADMIT","AFRAID","AGENT","ALONG","AMBER","ANGER",
+"APART","ARENA","ARGUE","ASIDE","AUDIO","BADGE","BAGGY","BASIL","BERRY","BIGOT","BITCH","BLADE","BLAME",
+"BLAND","BLANK","BLAST","BLAZE","BLEAK","BLEED","BLESS","BLIND","BLOCK","BLOOM","BLOWN","BOARD","BOAST",
+"BONDS","BOOST","BOOTY","BORNE","BOTAL","BOUGH","BOUND","BRACE","BRAIN","BRAKE","BRAND","BRENT","BRIBE",
+"BRICK","BRIDE","BRINK","BRISK","BROAD","BROIL","BROOK","BROOM","BROTH","BRUSH","BUCKY","BUILD","BUILT",
+"BUNCH","BURST","BUYER","CABIN","CANDY","CARGO","CARRY","CATCH","CAUSE","CHAIN","CHAIR","CHAOS","CHARM",
+"CHART","CHASE","CHEAT","CHECK","CHEEK","CHEER","CHEST","CHIEF","CHILD","CHILL","CHUNK","CITIZEN","CIVIL",
+"CLACK","CLAIM","CLAMP","CLASH","CLASP","CLASS","CLEAN","CLEAR","CLEWK","CLICK","CLIMB","CLING","CLOCK",
+"CLONE","CLOSE","CLOTH","CLOUT","COACH","COAST","CORAL","COUNT","COUPE","COVET","CRACK","CRAFT","CRANE",
+"CRASH","CRATE","CRAZY","CREAM","CREEK","CRESS","CREST","CRIME","CRISP","CROSS","CROWD","CROWN","CRUDE",
+"CRUEL","CRUMB","CRUSH","CURVE","CYCLE","DAILY","DAIRY","DEALT","DEATH","DECAY","DECOR","DELTA","DENIM",
+"DENSE","DIARY","DIRTY","DOUBT","DOZEN","DRAFT","DRAGO","DRAIN","DRAKE","DRAMA","DRANK","DRAPE","DRAWN",
+"DREAD","DRESS","DRIED","DRIFT","DRILL","DRINK","DRIVE","DROLL","DRONE","DROOL","DROOP","DROPS","DROVE",
+"DUDES","DULLY","DUMMY","DUNCE","DUSKY","DUSTY","DWARF","DWELL","DYING","EACH","EARLY","EATEN","EDICT",
+"EIGHT","ELDER","ELECT","ELITE","ELOPE","EMPTY","ENDED","ENDOR","ENJOY","ENTER","EQUAL","ERROR","EVENT",
+"EVERY","EXACT","EXTRA","FAINT","FAITH","FALSE","FANCY","FATAL","FAULT","FEAST","FENCE","FETCH","FEVER",
+"FIBER","FILED","FILLE","FINAL","FIRST","FIXED","FIZZY","FLAKE","FLANK","FLARE","FLASH","FLECK","FLESH",
+"FLICK","FLING","FLIRT","FLOAT","FLOCK","FLOOD","FLOOR","FLORA","FLOUR","FLOWS","FLUID","FLUNG","FLUSH",
+"FLUTE","FOCUS","FOGGY","FORCE","FORGE","FORTE","FORTH","FORTY","FORUM","FOUND","FRAME","FRANK","FRAUD",
+"FREAK","FREED","FRESH","FRONT","FROST","FROZE","FRUIT","FULLY","FUNNY","FUZZY","GATOR","GAUGE","GAUNT",
+"GAVEL","GAZER","GECKO","GEESE","GENRE","GHOST","GHOUL","GIANT","GIVEN","GIVER","GLADE","GLAND","GLARE",
+"GLIDE","GLIMP","GLINT","GLOAT","GLOBE","GLOOM","GLORY","GLOSS","GLOVE","GLYPH","GOOSE","GORGE","GOUGE",
+"GRACE","GRADE","GRAIN","GRAND","GRANT","GRAPH","GRASP","GRASS","GRATE","GRAVE","GRAVY","GREED","GREEN",
+"GREET","GRIEF","GRILL","GRIME","GRIMY","GRIND","GRIPE","GROAN","GROIN","GROOM","GROPE","GROSS","GROUP",
+"GROUT","GROVE","GROWL","GROWN","GUARD","GUEST","GUIDE","GUILD","GUILE","GUILT","GUISE","GULCH","GULLY",
+"GUMMY","GUPPY","GUSTO","GUSTY","HABIT","HAIRY","HALVE","HANDY","HARSH","HAVEN","HAVOC","HEALTH","HEARD",
+"HEART","HEAVY","HEDGE","HEIST","HELIX","HELLY","HENRY","HERON","HINGE","HIPPO","HIPPY","HITCH","HOARD",
+"HOBBY","HOIST","HOLLY","HOMEY","HONDA","HORDE","HOTEL","HOUND","HOVER","HUMAN","HUMID","HUMOR","HURRY",
+"HYENA","HYMEN","ICILY","ICING","IDEAL","IDIOM","IDIOT","IRONY","ISSUE","ITCHY","JAZZY","JERKY","JETTY",
+"JEWEL","JIFFY","JIHAD","JIMMY","JINGLE","JINXA","JOCKO","JOINT","JOKEY","JOKER","JORUM","JOSTLE","JOTTY",
+"JOULE","JUDGE","JUJUY","JUKES","JUMPY","JUNCO","JUNTA","JUNTO","JUROR","KAPOS","KEBAB","KHAKI","KIAVA",
+"KILL","KIWI","KLUTZ","KNACK","KNELT","KNEAD","KNEEL","KNEES","KNELT","KNOLL","KNOWN","KOALA","KRILL",
+"LACED","LACKS","LADEN","LAIR","LAMPS","LANCE","LANKY","LAPSE","LARCH","LARDS","LARVA","LASER","LATCH",
+"LATER","LATHE","LAUGH","LAYER","LEACH","LEAFY","LEAKY","LEECH","LEFTY","LEGAL","LEGEND","LEMMA","LENDS",
+"LEVEL","LEVER","LIGHT","LIKED","LILAC","LIMBO","LIMIT","LINEN","LINGO","LIPID","LISLE","LITHE","LIVED",
+"LIVID","LLAMA","LOADED","LOBBY","LOCAL","LOCOM","LOCUS","LOESS","LOFTY","LOGIC","LOGIN","LOOPY","LOOSE",
+"LORRY","LOTUS","LOUSE","LOUSY","LOVED","LOWER","LOWLY","LOYAL","LUCID","LUKEW","LUMEN","LUMPS","LUNAR",
+"LUNCH","LUNGE","LUPUS","LURCH","LUREX","LURID","LURKY","LUSH","LUSTY","LYMPH","LYRIC","MACAW","MACHO",
+"MADAM","MADLY","MAGIC","MAGMA","MAIZE","MANGO","MANGY","MANIC","MANLY","MANOR","MAPLE","MARCH","MARRY",
+"MARSH","MASON","MASSE","MATCH","MATEY","MAUVE","MAXIM","MAYBE","MAYOR","MEANT","MEDAL","MEDIA","MEDIC",
+"MELON","MERCH","MERCY","MERGE","MERIT","MERRY","METAL","METER","METRO","MICRO","MIDGE","MIDST","MIGHT",
+"MILKY","MINCE","MINER","MINIM","MINOR","MINTY","MINUS","MIRTH","MISER","MISSY","MOCHA","MODAL","MODEL",
+"MODEM","MOGUL","MOIRE","MOLAR","MOLDY","MONEY","MONTH","MOODY","MOOSE","MORAL","MORON","MORPH","MOSSY",
+"MOTOR","MOTTO","MOULT","MOUND","MOUNT","MOURN","MOUSE","MOUTH","MOVED","MOVER","MOVIE","MOWER","MUCHO",
+"MUCKY","MUCUS","MUDDY","MULSE","MUMMY","MUNCH","MURAL","MURKY","MUSHY","MUSIC","MUSKY","MUSTY","MYRRH",
+"NADIR","NAIVE","NAMER","NASAL","NASTY","NATAL","NAVEL","NAVEL","NEEDY","NEIGH","NERDY","NERVE","NEVER",
+"NEWLY","NICER","NICHE","NIECE","NIGHT","NINJA","NINTH","NIXON","NOBLE","NOBODY","NOISE","NOISY","NOOSE",
+"NORTH","NOSED","NOTCH","NOVEL","NUDGE","NURSE","NUTTY","NYLON","NYMPH","OASIS","OCCUR","OCEAN","OCTET",
+"OFFAL","OFFER","OFTEN","OHM","OLDER","OLIVE","OXIDE","OZONE","PAINT","PANEL","PANIC","PAPER","PARKA",
+"PARKY","PARTY","PASTA","PASTE","PASTY","PATCH","PATIO","PAUSE","PAYEE","PEACH","PEARL","PEDAL","PENNY",
+"PERKY","PESKY","PETAL","PETTY","PHASE","PHONE","PHOTO","PIANO","PICKY","PIECE","PIETY","PIGON","PINCH",
+"PINEY","PINKY","PIPER","PIQUE","PITCH","PITY","PIVOT","PIXEL","PIZZA","PLACE","PLAGA","PLAID","PLAIN",
+"PLAIT","PLANE","PLANK","PLANT","PLATE","PLAYA","PLAZA","PLEAD","PLEAT","PLIED","PLIER","PLOD","PLUCK",
+"PLUMB","PLUME","PLUMP","PLUNK","PLUSH","POESY","POINT","POISE","POLAR","POLKA","POPPY","PORCH","POSER",
+"POUND","POWER","PRESS","PRICE","PRICK","PRIDE","PRIME","PRIMO","PRINT","PRIOR","PRISM","PRIVY","PRIZE",
+"PROBE","PRONE","PRONG","PROOF","PROSE","PROUD","PROVE","PROWL","PROXY","PRUNE","PSALM","PUBIC","PUDGY",
+"PUFFY","PULPY","PULSE","PUMPS","PUNCH","PUPIL","PUPPY","PUREE","PURER","PURGE","PURSE","PUTTY","PYGMY",
+"QUACK","QUAIL","QUAKE","QUALM","QUANT","QUARK","QUART","QUASI","QUEEN","QUEER","QUELL","QUERY","QUEST",
+"QUEUE","QUICK","QUIET","QUILL","QUILT","QUIPS","QUIRK","QUIT","QUITE","QUOTA","QUOTE","QUOTH","RABBI",
+"RABID","RACER","RADAR","RADII","RADIO","RAINY","RAISE","RAJAH","RALLY","RALPH","RAMEN","RANCH","RANDY",
+"RAPID","RARER","RASPY","RATED","RATIO","RATTY","RAVEN","RAYON","RAZOR","REACT","READY","REALM","REARM",
+"REBAR","REBEL","REBUS","REBUT","RECAP","REEDY","REFER","REFIT","REGAL","REHAB","REIGN","RELAX","RELAY",
+"RENAL","REND","RENEW","REPAY","REPLY","RERUN","REST","RETCH","RETRO","RHYME","RIDER","RIDGE","RIFLE",
+"RIGHT","RIGID","RIGOR","RINSE"," RIPEN","RIPSY","RISKY","RIVAL","RIVER","RIVET","ROACH","ROAST","ROBIN",
+"ROBOT","ROCKY","ROGER","ROGUE","ROMEO","ROOST","ROTOR","ROUGE","ROUGH","ROUND","ROUSE","ROUTE","ROVER",
+"ROWDY","ROYAL","RUDDY","RUGBY","RULER","RUMBA","RUMOR","RUPEE","RURAL","RUSTY","SADLY","SAFER","SAINT",
+"SALAD","SALON","SALSA","SALTY","SALVE","SALVO","SANDY","SANER","SAPPY","SASH","SATIN","SATYR","SAUCE",
+"SAUCY","SAUNA","SAUTE","SAVOR","SAVOY","SAVVY","SCALD","SCALE","SCALP","SCALY","SCAMP","SCANT","SCARE",
+"SCARF","SCARY","SCENE","SCENT","SCION","SCOFF","SCOLD","SCONE","SCOOP","SCOPE","SCORE","SCORN","SCOUT",
+"SCOWL","SCRAM","SCRAP","SCREW","SCRIM","SCRUB","SCRUM","SCUBA","SEDAN","SEEDY","SEIZE","SEMEN","SENSE",
+"SEPia","SERGE","SERIF","SERUM","SETUP","SEVEN","SEVER","SEWER","SHACK","SHADE","SHADY","SHAFT","SHAKE",
+"SHAKY","SHALE","SHALL","SHALT","SHAME","SHANK","SHAPE","SHARE","SHARK","SHARP","SHAVE","SHAWL","SHAYS",
+"SHEAR","SHEEN","SHEEP","SHEER","SHEET","SHEIK","SHELF","SHELL","SHIED","SHIFT","SHINE","SHINY","SHIP",
+"SHIRE","SHIRK","SHIRT","SHOAL","SHOCK","SHONE","SHOOK","SHOOT","SHORE","SHORN","SHORT","SHOUT","SHOVE",
+"SHOWN","SHOWY","SHREW","SHRUB","SHRug","SHUCK","SHUNT","SHUSH","SHYLY","SIEGE","SIEVE","SIGHT","SILKY",
+"SILLY","SINCE","SINEW","SINGE","SIREN","SISSY","SIXTH","SIXTY","SKATE","SKIER","SKIFF","SKILL","SKIMP",
+"SKIRT","SKULK","SKULL","SKUNK","SLAB","SLACK","SLAIN","SLANG","SLANT","SLAPE","SLASH","SLATE","SLAVE",
+"SLEAK","SLEAM","SLEPT","SLICE","SLICK","SLIDE","SLIME","SLIMS","SLING","SLOOP","SLOPE","SLOSH","SLOTH",
+"SLUMP","SLUNG","SLUNK","SLURP","SLUSH","SLYLY","SMACK","SMART","SMASH","SMEAR","SMELL","SMELT","SMILE",
+"SMIRK","SMITE","SMITH","SMOCK","SMOG","SMOKE","SMOKY","SMOTE","SNACK","SNAIL","SNAKE","SNAPP","SNARE",
+"SNARL","SNEAK","SNEER","SNIDE","SNIFF","SNIPE","SNOOP","SNORE","SNORT","SNOUT","SNOWY","SNUCK","SNUFF",
+"SOBER","SOCIAL","SODIUM","SOFA","SOFTY","SOILY","SOLAR","SOLID","SOLVE","SONAR","SONIC","SONNY","SOOTY",
+"CORRECT THESE LATER":"SKIP"}];
+let answer="", tries=[], cur="", locked=false, stats={p:0,w:0,s:0,b:0};
+
+const board=document.getElementById("board"), kb=document.getElementById("keyboard"), msg=document.getElementById("msg");
+document.getElementById("poolSize").textContent=ANSWERS.length;
+
+function buildBoard(){
+  board.innerHTML="";
+  for(let r=0;r<6;r++){ const row=document.createElement("div"); row.className="row";
+    for(let c=0;c<5;c++){ const t=document.createElement("div"); t.className="tile"; t.id=`t${r}${c}`; row.appendChild(t);} board.appendChild(row);}
+}
+function buildKeyboard(){
+  kb.innerHTML="";
+  ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].forEach((line,i)=>{
+    const row=document.createElement("div"); row.className="kb-row";
+    if(i===2){ addKey(row,"ENTER",true); }
+    for(const ch of line) addKey(row,ch,false);
+    if(i===2){ addKey(row,"DEL",true); }
+    kb.appendChild(row);
+  });
+}
+function addKey(el,label,wide){
+  const b=document.createElement("button"); b.className="key"+(wide?" wide":""); b.textContent=label; b.dataset.k=label[0];
+  b.onclick=()=>handle(label); el.appendChild(b);
+}
+function paint(){
+  document.querySelectorAll(".tile").forEach(t=>t.classList.remove("fill"));
+  tries.forEach((guess,r)=>{ eval(guess).split("").forEach((ch,c)=>{ const t=document.getElementById(`t${r}${c}`); t.textContent=ch;});});
+  for(let i=0;i<cur.length;i++){ const t=document.getElementById(`t${tries.length}${i}`); t.textContent=cur[i]; t.classList.add("fill"); }
+}
+function eval(guess){ return guess; }
+function handle(key){
+  if(locked) return;
+  if(key==="ENTER") submit();
+  else if(key==="DEL"){ cur=cur.slice(0,-1); paint(); }
+  else if(/^[A-Z]$/.test(key) && cur.length<5){ cur+=key; paint(); }
+}
+function submit(){
+  if(cur.length<5){ flash("需要 5 个字母","warn"); return; }
+  const g=cur;
+  if(!ALLOWED.has(g)){ flash("不在词库里，换个词","warn"); return; }
+  const r=tries.length, res=colorize(g,answer);
+  tries.push(g); cur="";
+  res.forEach((state,c)=>{
+    const t=document.getElementById(`t${r}${c}`);
+    setTimeout(()=>{ t.classList.add(state,"reveal"); markKey(g[c],state); }, c*280);
+  });
+  setTimeout(()=>{
+    if(g===answer){ win(r); }
+    else if(tries.length===6){ lose(); }
+  }, 5*280+120);
+}
+// 两遍扫描正确处理重复字母
+function colorize(guess,target){
+  const out=Array(5).fill("bad"), pool={};
+  for(let i=0;i<5;i++){ if(guess[i]===target[i]) out[i]="ok"; else pool[target[i]]=(pool[target[i]]||0)+1; }
+  for(let i=0;i<5;i++){ if(out[i]==="ok") continue;
+    if(pool[guess[i]]>0){ out[i]="mid"; pool[guess[i]]--; } }
+  return out;
+}
+function markKey(ch,state){
+  const k=kb.querySelector(`[data-k="${ch.toLowerCase()}"]`); if(!k) return;
+  const rank={bad:0,mid:1,ok:2}; if(rank[state]>= (k.dataset.rank?+k.dataset.rank:-1)){ k.className="key "+state; k.dataset.rank=rank[state]; }
+}
+function flash(text,type){ msg.textContent=text; msg.className=type; clearTimeout(flash._t); flash._t=setTimeout(()=>{msg.textContent="";msg.className="";},1600); }
+function win(r){
+  locked=true; stats.p++; stats.w++; stats.s++; stats.b=Math.max(stats.b,stats.s); saveStats();
+  msg.textContent=`🎉 太棒了！第 ${r+1} 次猜中：${answer}`; msg.className="win";
+}
+function lose(){
+  locked=true; stats.p++; stats.s=0; saveStats();
+  msg.textContent=`😅 用完了 6 次，答案是 ${answer}`; msg.className="lose";
+}
+function saveStats(){
+  localStorage.setItem("wordle-stats",JSON.stringify(stats));
+  document.getElementById("sWin").textContent=stats.p? Math.round(stats.w/stats.p*100)+"%":"-";
+  document.getElementById("sStreak").textContent=stats.s;
+  document.getElementById("sBest").textContent=stats.b;
+}
+function reset(){
+  answer=ANSWERS[Math.floor(Math.random()*ANSWERS.length)];
+  tries=[]; cur=""; locked=false; buildBoard();
+  kb.querySelectorAll(".key").forEach(k=>{ if(!k.classList.contains("wide")) k.className="key"; delete k.dataset.rank; });
+  msg.textContent=""; msg.className="";
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter") handle("ENTER");
+  else if(e.key==="Backspace") handle("DEL");
+  else if(/^[a-zA-Z]$/.test(e.key)) handle(e.key.toUpperCase());
+});
+document.getElementById("btnNew").onclick=reset;
+try{ stats=JSON.parse(localStorage.getItem("wordle-stats"))||stats; }catch(e){}
+buildBoard(); buildKeyboard(); saveStats(); reset();
+</script>
+</body>
+</html>
