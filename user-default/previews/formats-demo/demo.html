@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中国人形机器人产业快照 · 2026-12-25</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --accent: #2563eb;
+    --warn: #b45309;
+    --bg: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px;
+    background: var(--bg); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  header h1 { font-size: 26px; margin: 0 0 6px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px; margin: 24px 0;
+  }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card .label { font-size: 12px; color: var(--muted); }
+  .card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  .card .value small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .card.accent .value { color: var(--accent); }
+  section {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 20px 22px; margin-bottom: 18px;
+  }
+  h2 { font-size: 17px; margin: 0 0 14px; padding-left: 10px; border-left: 4px solid var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { color: #15803d; }
+  .neg { color: #b91c1c; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 13px; }
+  .bar-row .name { width: 96px; flex: none; color: var(--muted); }
+  .track { flex: 1; background: #f1f5f9; border-radius: 4px; height: 22px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; }
+  .fill span { color: #fff; padding-right: 8px; font-size: 12px; }
+  .fill.actual { background: #64748b; }
+  .fill.forecast { background: var(--accent); }
+  ol { margin: 0; padding-left: 20px; }
+  ol li { margin: 7px 0; }
+  .note {
+    font-size: 12px; color: var(--muted);
+    background: #fffbeb; border-left: 3px solid var(--warn);
+    padding: 10px 12px; border-radius: 4px; margin-top: 12px;
+  }
+  footer { font-size: 12px; color: var(--muted); margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>中国人形机器人产业快照</h1>
+    <div class="sub">快照日期 2026-12-25 ｜ 产量单位：万台 ｜ 金额单位：亿元人民币</div>
+  </header>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">2025 年全国产量</div>
+      <div class="value">2.0<small> 万台</small></div>
+    </div>
+    <div class="card accent">
+      <div class="label">2026 年产量预测</div>
+      <div class="value">10.0<small> 万台</small></div>
+    </div>
+    <div class="card">
+      <div class="label">2026H1 全球出货量占比</div>
+      <div class="value">86–97<small> %</small></div>
+    </div>
+    <div class="card">
+      <div class="label">智元 + 宇树全球占比</div>
+      <div class="value">≈75<small> %</small></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>产量对比</h2>
+    <div class="bar-row">
+      <div class="name">智元 2025</div>
+      <div class="track"><div class="fill actual" style="width:15%"><span>1.5</span></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="name">宇树 2025</div>
+      <div class="track"><div class="fill actual" style="width:11%"><span>1.1</span></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="name">全国 2025</div>
+      <div class="track"><div class="fill actual" style="width:20%"><span>2.0</span></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="name">全国 2026E</div>
+      <div class="track"><div class="fill forecast" style="width:100%"><span>10.0</span></div></div>
+    </div>
+    <div class="note">厂商级 2026 年产量尚无权威披露，图中仅全国总量为预测值；工信部口径下 2026 年约为 2025 年的 5 倍。</div>
+  </section>
+
+  <section>
+    <h2>主要厂商对比（2025 年）</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>排名</th><th>厂商</th>
+          <th class="num">产量（万台）</th><th class="num">营收（亿元）</th>
+          <th class="num">利润（亿元）</th><th>估值 / 市值</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td><td>智元机器人</td><td class="num">1.5</td><td class="num">10.5</td>
+          <td class="num neg">亏损</td><td>150 亿元（一级市场）</td>
+        </tr>
+        <tr>
+          <td>2</td><td>宇树科技</td><td class="num">1.1</td><td class="num">17.08</td>
+          <td class="num pos">约 +6.0</td><td>420 亿元（IPO 估值）</td>
+        </tr>
+        <tr>
+          <td>3</td><td>优必选</td><td class="num">未披露</td><td class="num">20.01</td>
+          <td class="num neg">约 −7.9</td><td>约 514 亿港元</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>结构性观察</h2>
+    <ol>
+      <li><strong>产能扩张快于商业化落地。</strong>产量预计增长约 5 倍，但头部三家仅宇树实现盈利。</li>
+      <li><strong>需求结构偏科研教育。</strong>宇树超七成营收来自科研教育，工业与服务场景付费需求仍在早期。</li>
+      <li><strong>集中度极高。</strong>两家厂商合计约占全球四分之三，标准话语权将成下一阶段焦点。</li>
+    </ol>
+    <div class="note">口径提示：出货量统计在产量/销量、纯双足/含轮式、期间量/累计量三个维度均存在冲突，任何单一「全球第一」的说法不宜直接引用。</div>
+  </section>
+
+  <section>
+    <h2>政策催化</h2>
+    <p>《国家人形机器人产业标准体系建设指南（2026 版）》由工信部等九部门发布，目标是 <strong>2028 年</strong>建成标准体系、完成<strong>至少 100 项</strong>关键标准。</p>
+  </section>
+
+  <footer>
+    数据来源：工业和信息化部（产量预测与标准指南）、公司公告与招股材料（宇树、优必选财务数据）、第三方机构统计（全球出货量份额）。本页为格式演示用途。
+  </footer>
+
+</div>
+</body>
+</html>
